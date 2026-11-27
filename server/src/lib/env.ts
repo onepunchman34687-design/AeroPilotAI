@@ -26,6 +26,14 @@ export const env = {
   isProd: process.env.NODE_ENV === "production",
 };
 
+// The fallback above is public, so a production boot without a real secret would
+// let anyone mint a valid ADMIN token. Fail loudly instead of running insecure.
+if (env.isProd && !process.env.AUTH_SECRET?.trim()) {
+  throw new Error(
+    "AUTH_SECRET is not set. Generate one with `openssl rand -base64 32` and set it in the environment before starting in production.",
+  );
+}
+
 // An AI backend is configured when at least one key is present
 export function aiConfigured(): boolean {
   return env.geminiApiKey.length > 0 || env.nvidiaApiKey.length > 0;
