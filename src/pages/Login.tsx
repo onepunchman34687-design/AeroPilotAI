@@ -17,20 +17,26 @@ import { formatApiError } from "../lib/api";
 import { Button, Field, InlineAlert, TextInput } from "../components/ui";
 import { ThemeToggle } from "../components/ThemeToggle";
 
-const DEMO_ACCOUNTS = [
-  {
-    label: "Administrator",
-    email: "admin@aeropilot.ai",
-    password: "Admin@123",
-    description: "Full flight, aircraft and schedule control",
-  },
-  {
-    label: "Operations staff",
-    email: "ops@aeropilot.ai",
-    password: "Ops@123",
-    description: "Boarding, gates and check-in",
-  },
-];
+/*
+ * Development builds only: Vite inlines `import.meta.env.DEV` as false for a
+ * production build, so the seeded demo passwords never reach the bundle.
+ */
+const DEMO_ACCOUNTS = import.meta.env.DEV
+  ? [
+      {
+        label: "Administrator",
+        email: "admin@aeropilot.ai",
+        password: "Admin@123",
+        description: "Full flight, aircraft and schedule control",
+      },
+      {
+        label: "Operations staff",
+        email: "ops@aeropilot.ai",
+        password: "Ops@123",
+        description: "Boarding, gates and check-in",
+      },
+    ]
+  : [];
 
 const CAPABILITIES = [
   {
@@ -227,7 +233,9 @@ export default function Login() {
             Sign in to operations
           </h2>
           <p className="mt-2 text-[13px] leading-relaxed text-slate-400">
-            Use a demo account below, or your issued operations credentials.
+            {DEMO_ACCOUNTS.length > 0
+              ? "Use a demo account below, or your issued operations credentials."
+              : "Use your issued operations credentials to sign in."}
           </p>
 
           <form onSubmit={onSubmit} className="mt-7 space-y-4">
@@ -277,6 +285,7 @@ export default function Login() {
             </Button>
           </form>
 
+          {DEMO_ACCOUNTS.length > 0 ? (
           <div className="mt-8">
             <div className="mb-3 flex items-center gap-3">
               <span className="h-px flex-1 bg-white/[0.06]" />
@@ -307,6 +316,7 @@ export default function Login() {
               Demo passwords are seeded for local use only. Rotate them in Settings before any shared deployment.
             </p>
           </div>
+          ) : null}
         </div>
       </div>
 
