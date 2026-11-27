@@ -1,0 +1,224 @@
+// AeroPilot AI — simulated airline operations schema
+// Privacy note: all passenger records are fictional demo data.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String     @id @default(cuid())
+  email        String     @unique
+  name         String
+  role         String     @default("OPS") // ADMIN | OPS
+  passwordHash String
+  active       Boolean    @default(true)
+  createdAt    DateTime   @default(now())
+  auditLogs    AuditLog[]
+  conversations ChatConversation[]
+}
+
+model Airport {
+  id        String     @id @default(cuid())
+  code      String     @unique
+  name      String
+  city      String
+  country   String     @default("India")
+  timezone  String     @default("Asia/Kolkata")
+  lat       Float?
+  lng       Float?
+  terminals Terminal[]
+  departures Flight[]  @relation("DepartureAirport")
+  arrivals   Flight[]  @relation("ArrivalAirport")
+}
+
+model Terminal {
+  id        String   @id @default(cuid())
+  airportId String
+  airport   Airport  @relation(fields: [airportId], references: [id], onDelete: Cascade)
+  name      String
+  gates     Gate[]
+  flights   Flight[]
+
+  @@unique([airportId, name])
+}
+
+model Gate {
+  id         String   @id @default(cuid())
+  terminalId String
+  terminal   Terminal @relation(fields: [terminalId], references: [id], onDelete: Cascade)
+  code       String
+  status     String   @default("AVAILABLE") // AVAILABLE | OCCUPIED | MAINTENANCE
+  flights    Flight[]
+
+  @@unique([terminalId, code])
+}
+
+model Aircraft {
+  id              String   @id @default(cuid())
+  registration    String   @unique
+  model           String
+  manufacturer    String
+  capacity        Int
+  status          String   @default("AVAILABLE") // AVAILABLE | IN_SERVICE | MAINTENANCE
+  baseAirportId   String?
+  lastMaintenance DateTime @default(now())
+  nextMaintenance DateTime?
+  notes           String?
+  flights         Flight[]
+}
+
+model Flight {
+  id                 String         @id @default(cuid())
+  flightNumber       String         @unique
+  airline            String         @default("AeroPilot Airways")
+  aircraftId         String?
+  aircraft           Aircraft?      @relation(fields: [aircraftId], references: [id])
+  departureAirportId String
+  departureAirport   Airport        @relation("DepartureAirport", fields: [departureAirportId], references: [id])
+  arrivalAirportId   String
+  arrivalAirport     Airport        @relation("ArrivalAirport", fields: [arrivalAirportId], references: [id])
+  scheduledDeparture DateTime
+  actualDeparture    DateTime?
+  scheduledArrival   DateTime
+  actualArrival      DateTime?
+  gateId             String?
+  gate               Gate?          @relation(fields: [gateId], references: [id])
+  terminalId         String?
+  terminal           Terminal?      @relation(fields: [terminalId], references: [id])
+  terminalName       String?
+  status             String         @default("SCHEDULED") // SCHEDULED | BOARDING | DEPARTED | IN_AIR | LANDED | DELAYED | CANCELLED
+  capacity           Int            @default(180)
+  bookedCount        Int            @default(0)
+  baseFare           Float          @default(5200)
+  delayMinutes       Int            @default(0)
+  remarks            String?
+  createdAt          DateTime       @default(now())
+  updatedAt          DateTime       @updatedAt
+  passengers         Passenger[]
+  reservations       Reservation[]
+  checkIns           CheckIn[]
+  notifications      Notification[]
+
+  @@index([scheduledDeparture])
+  @@index([status])
+}
+
+model Passenger {
+  id                String       @id @default(cuid())
+  passengerRef      String       @unique
+  fullName          String
+  email             String
+  phone             String
+  flightId          String
+  flight            Flight       @relation(fields: [flightId], references: [id], onDelete: Cascade)
+  seatNumber        String?
+  travelClass       String       @default("ECONOMY") // ECONOMY | PREMIUM | BUSINESS
+  checkInStatus     String       @default("NOT_CHECKED_IN") // NOT_CHECKED_IN | CHECKED_IN
+  boardingStatus    String       @default("NOT_BOARDED") // NOT_BOARDED | BOARDED
+  frequentFlyerTier String?
+  specialAssistance String?
+  createdAt         DateTime     @default(now())
+  reservation       Reservation?
+  checkIn           CheckIn?
+
+  @@unique([flightId, seatNumber])
+  @@index([flightId])
+}
+
+model Reservation {
+  id          String    @id @default(cuid())
+  bookingRef  String    @unique
+  passengerId String    @unique
+  passenger   Passenger @relation(fields: [passengerId], references: [id], onDelete: Cascade)
+  flightId    String
+  flight      Flight    @relation(fields: [flightId], references: [id], onDelete: Cascade)
+  status      String    @default("CONFIRMED") // CONFIRMED | PENDING | CANCELLED
+  fare        Float     @default(5200)
+  channel     String    @default("WEB") // WEB | APP | COUNTER | AGENT
+  createdAt   DateTime  @default(now())
+
+  @@index([flightId])
+}
+
+model CheckIn {
+  id           String    @id @default(cuid())
+  passengerId  String    @unique
+  passenger    Passenger @relation(fields: [passengerId], references: [id], onDelete: Cascade)
+  flightId     String
+  flight       Flight    @relation(fields: [flightId], references: [id], onDelete: Cascade)
+  checkedInAt  DateTime  @default(now())
+  boardingPass String
+  desk         String?
+  status       String    @default("CHECKED_IN") // CHECKED_IN | REVOKED
+}
+
+model Notification {
+  id        String   @id @default(cuid())
+  type      String // DELAY | CANCELLATION | GATE_CHANGE | BOARDING | SCHEDULE
+  severity  String   @default("INFO") // INFO | WARNING | CRITICAL
+  title     String
+  message   String
+  flightId  String?
+  flight    Flight?  @relation(fields: [flightId], references: [id], onDelete: SetNull)
+  read      Boolean  @default(false)
+  createdAt DateTime @default(now())
+}
+
+model ChatConversation {
+  id        String        @id @default(cuid())
+  userId    String?
+  user      User?         @relation(fields: [userId], references: [id], onDelete: SetNull)
+  title     String        @default("New conversation")
+  createdAt DateTime      @default(now())
+  updatedAt DateTime      @updatedAt
+  messages  ChatMessage[]
+  pending   PendingAction[]
+}
+
+model ChatMessage {
+  id             String           @id @default(cuid())
+  conversationId String
+  conversation   ChatConversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  role           String // user | assistant | system
+  content        String
+  toolCalls      String? // JSON trace of tools invoked
+  pendingActionId String?
+  createdAt      DateTime         @default(now())
+
+  @@index([conversationId])
+}
+
+model PendingAction {
+  id             String            @id @default(cuid())
+  conversationId String?
+  conversation   ChatConversation? @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  userId         String?
+  toolName       String
+  args           String // JSON
+  summary        String
+  status         String            @default("PENDING") // PENDING | EXECUTED | REJECTED | EXPIRED
+  result         String? // JSON
+  createdAt      DateTime          @default(now())
+  resolvedAt     DateTime?
+}
+
+model AuditLog {
+  id        String   @id @default(cuid())
+  userId    String?
+  user      User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  userName  String
+  role      String
+  action    String
+  entity    String
+  entityId  String?
+  details   String?
+  source    String   @default("API") // API | AI_ASSISTANT
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
+}

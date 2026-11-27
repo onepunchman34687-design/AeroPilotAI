@@ -1,0 +1,35 @@
+node_modules
+dist
+dist-ssr
+server/dist
+
+# Secrets — never commit these. .env.example is the only env file that ships.
+.env
+.env.*
+!.env.example
+.dev.vars
+*.pem
+*.key
+*.p12
+*.pfx
+
+# Local database (demo data + password hashes)
+prisma/dev.db
+prisma/dev.db-journal
+prisma/*.db
+prisma/*.db-journal
+
+# Logs and build noise
+*.log
+npm-debug.log*
+*.tsbuildinfo
+coverage
+
+# Editor / OS
+.DS_Store
+.vscode/*
+!.vscode/extensions.json
+.idea
+
+# Local environment dump
+env.txt
