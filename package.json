@@ -4,6 +4,14 @@
   "version": "1.0.0",
   "type": "module",
   "description": "AeroPilot AI — Intelligent Flight Operations & Management System",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/onepunchman34687-design/AeroPilotAI.git"
+  },
+  "engines": {
+    "node": "20"
+  },
   "scripts": {
     "dev": "concurrently -k -n API,WEB -c cyan,magenta \"npm:dev:server\" \"npm:dev:client\"",
     "dev:server": "tsx watch server/src/index.ts",
